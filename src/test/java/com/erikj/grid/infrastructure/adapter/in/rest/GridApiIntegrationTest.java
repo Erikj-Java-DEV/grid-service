@@ -331,6 +331,28 @@ class GridApiIntegrationTest {
                 """);
     }
 
+    @Test
+    void rejectsIncompleteStockResponseAsBadGateway() throws Exception {
+        save("api-incomplete-stock", """
+                {"name":"Incomplete stock","columns":1,"slots":[{"candidateProductIds":["P001","P002"]}]}
+                """).andExpect(status().isCreated());
+        verifyNoStock();
+        STOCK.stubFor(post(urlEqualTo(STOCK_PATH)).atPriority(1)
+                .willReturn(aResponse().withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"items":[{"productId":"P001","available":true}]}
+                                """)));
+        mvc.perform(get("/grids/api-incomplete-stock"))
+                .andExpect(status().isBadGateway())
+                .andExpect(content().json("""
+                        {"info":"Invalid stock service response"}
+                        """, JsonCompareMode.STRICT));
+        verifyStock("""
+                {"productIds":["P001","P002"]}
+                """);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
             "{}", "null", "[]", "{invalid", "",

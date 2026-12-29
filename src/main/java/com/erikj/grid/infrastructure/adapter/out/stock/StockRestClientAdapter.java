@@ -115,6 +115,10 @@ public final class StockRestClientAdapter implements StockPort {
                     : StockAvailability.OUT_OF_STOCK);
         }
 
+        if (seen.size() != productIds.size()) {
+            throw new StockServiceException("Invalid stock service response: missing requested product id");
+        }
+
         return Map.copyOf(availability);
     }
 

@@ -6,6 +6,7 @@ import com.erikj.grid.domain.model.StockAvailability;
 import com.erikj.grid.infrastructure.config.StockClientConfig;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.WireMockServer;
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,12 +14,17 @@ import org.junit.jupiter.api.Test;
 import org.springframework.web.client.RestClient;
 
 import java.io.IOException;
+import java.io.OutputStream;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
@@ -27,8 +33,8 @@ import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.awaitility.Awaitility.await;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertTimeout;
 
 class StockRestClientAdapterIntegrationTest {
@@ -128,6 +134,51 @@ class StockRestClientAdapterIntegrationTest {
     }
 
     @Test
+    void timesOutWhileReadingPartialResponseBodyAndDoesNotRetry() throws IOException {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        AtomicInteger requests = new AtomicInteger();
+        AtomicBoolean firstChunkSent = new AtomicBoolean();
+        byte[] firstChunk = "{\"items\":[".getBytes(StandardCharsets.UTF_8);
+        byte[] lastChunk = """
+                {"productId":"P001","available":true},
+                {"productId":"P002","available":false}]}
+                """.getBytes(StandardCharsets.UTF_8);
+        server.createContext(STOCK_QUERY_PATH, exchange -> {
+            requests.incrementAndGet();
+            try (exchange) {
+                exchange.getRequestBody().transferTo(OutputStream.nullOutputStream());
+                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, firstChunk.length + lastChunk.length);
+                OutputStream body = exchange.getResponseBody();
+                body.write(firstChunk);
+                body.flush();
+                firstChunkSent.set(true);
+                try {
+                    Thread.sleep(Duration.ofSeconds(3));
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+                body.write(lastChunk);
+            }
+        });
+        server.start();
+        try {
+            StockPort slowStock = createStockPort("http://127.0.0.1:" + server.getAddress().getPort());
+            Map<String, StockAvailability> result = assertTimeout(Duration.ofMillis(2500),
+                    () -> slowStock.queryStock(List.of("P001", "P002")));
+
+            assertThat(firstChunkSent).isTrue();
+            assertThat(result).containsExactlyInAnyOrderEntriesOf(Map.of(
+                    "P001", StockAvailability.UNKNOWN,
+                    "P002", StockAvailability.UNKNOWN));
+            assertThat(requests).hasValue(1);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
     void degradesAllProductsWhenConnectionIsRefused() throws IOException {
         int unusedPort;
         try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
@@ -142,15 +193,30 @@ class StockRestClientAdapterIntegrationTest {
     }
 
     @Test
-    void excludesMissingIdsAndIgnoresUnrequestedIds() {
+    void ignoresUnrequestedIdsWhenAllRequestedIdsArePresent() {
         stubResponse(200, """
-                {"items":[{"productId":"P001","available":true},{"productId":"P999","available":true}]}
+                {"items":[{"productId":"P001","available":true},
+                          {"productId":"P002","available":false},
+                          {"productId":"P999","available":true}]}
                 """);
 
         assertThat(stock.queryStock(List.of("P001", "P002")))
                 .containsExactlyInAnyOrderEntriesOf(Map.of(
                         "P001", StockAvailability.IN_STOCK,
                         "P002", StockAvailability.OUT_OF_STOCK));
+        SERVER.verify(1, postRequestedFor(urlEqualTo(STOCK_QUERY_PATH)));
+    }
+
+    @Test
+    void rejectsResponsesMissingRequestedIds() {
+        stubResponse(200, """
+                {"items":[{"productId":"P001","available":true}]}
+                """);
+
+        assertThatThrownBy(() -> stock.queryStock(List.of("P001", "P002")))
+                .isInstanceOf(StockServiceException.class)
+                .hasMessage("Invalid stock service response: missing requested product id");
+        SERVER.verify(1, postRequestedFor(urlEqualTo(STOCK_QUERY_PATH)));
     }
 
     @Test

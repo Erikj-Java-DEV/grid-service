@@ -415,11 +415,11 @@ Se envía un único POST a `/stock/query` con `productIds` distintos, en orden d
 | 200 y `available: true` | Elegible con `IN_STOCK` |
 | 200 y `available: false` | No elegible |
 | 5xx, fallo de transporte o timeout | Todos los IDs elegibles con `UNKNOWN` |
-| ID solicitado ausente de un 200 | No elegible, decisión conservadora |
+| ID solicitado ausente de un 200 | Respuesta de protocolo incompleta: HTTP 502 |
 | ID adicional en un 200 | Se ignora |
 | Estado distinto de 200 y 5xx, JSON inválido, ítem inválido o ID solicitado duplicado | Error de integración, HTTP 502 hacia el cliente |
 
-Se configura un segundo como timeout de conexión y lectura del cliente HTTP. No se realizan reintentos de aplicación ni se cachea el stock. El adaptador devuelve un mapa indexado por ID; `UNKNOWN` se propaga al núcleo como estado de elegibilidad, no como una excepción de transporte. La distinción entre degradación y error de protocolo evita ocultar respuestas inválidas del proveedor. El presupuesto de latencia de toda la petición también incluye persistencia, serialización y trabajo local; no se promete que cada GET completo tarde menos de un segundo. En una evolución de producción se medirían las latencias de cola y transporte y se establecería un presupuesto total extremo a extremo.
+El contrato del stock requiere una entrada por ID solicitado. Una respuesta 200 incompleta no equivale a una confirmación de falta de stock: se comprueba la presencia de todos los IDs antes de devolver el mapa al dominio. Se configura un segundo como timeout de conexión y lectura del cliente HTTP. No se realizan reintentos de aplicación ni se cachea el stock. El adaptador devuelve un mapa indexado por ID; `UNKNOWN` se propaga al núcleo como estado de elegibilidad, no como una excepción de transporte. La distinción entre degradación y error de protocolo evita ocultar respuestas inválidas del proveedor. El presupuesto de latencia de toda la petición también incluye persistencia, serialización y trabajo local; no se promete que cada GET completo tarde menos de un segundo. En una evolución de producción se medirían las latencias de cola y transporte y se establecería un presupuesto total extremo a extremo.
 
 ## 7. Persistencia e importación
 
@@ -552,8 +552,8 @@ La suite incluye pruebas unitarias puras, pruebas de casos de uso con Mockito y 
 | `ProductCsvReaderTest` | Cabeceras, comillas, UTF-8, moneda, precio y medios |
 | `ProductCatalogPersistenceIntegrationTest` | Catálogo original, consultas parciales y más de un lote de importación |
 | `GridPersistenceIntegrationTest` | Creación, reemplazo, orden, ventanas, máximos y concurrencia |
-| `StockRestClientAdapterIntegrationTest` | Petición única, orden independiente, 5xx, timeout, conexión rechazada, respuestas inválidas |
-| `GridApiIntegrationTest` | PUT/GET completos con H2 y WireMock, 400/404/422, idempotencia, stock actual, degradación y cabeceras de caché |
+| `StockRestClientAdapterIntegrationTest` | Petición única, orden independiente, 5xx, timeout antes de las cabeceras y durante el cuerpo, conexión rechazada, respuestas inválidas o incompletas |
+| `GridApiIntegrationTest` | PUT/GET completos con H2 y WireMock, 400/404/422/502, idempotencia, stock actual, degradación y cabeceras de caché |
 | `FrontendIntegrationTest` | Rutas y recursos estáticos, estructura básica del HTML |
 
 ### Trazabilidad de las reglas críticas
@@ -568,6 +568,8 @@ La suite incluye pruebas unitarias puras, pruebas de casos de uso con Mockito y 
 | Stock actual | `GridApiIntegrationTest.consultsCurrentStockOnEveryGet` | Dos consultas pueden resolver resultados diferentes sin reescribir la definición |
 | Consulta de stock | `StockRestClientAdapterIntegrationTest.queriesDistinctIdsInFirstAppearanceOrderUsingOneRequest` | Una sola petición con deduplicación y orden original |
 | Timeout | `StockRestClientAdapterIntegrationTest.timesOutBeforeOriginalThreeSecondDelayAndDoesNotRetry` | El mock tarda 3 s, la prueba admite margen de ejecución hasta 2,5 s y verifica `UNKNOWN` y una sola petición |
+| Timeout durante el cuerpo | `StockRestClientAdapterIntegrationTest.timesOutWhileReadingPartialResponseBodyAndDoesNotRetry` | Servidor de prueba envía cabeceras y parte del JSON, retrasa el resto 3 s; se exige `UNKNOWN` para todos, una sola petición y retorno antes de 2,5 s |
+| Respuesta de stock incompleta | `StockRestClientAdapterIntegrationTest.rejectsResponsesMissingRequestedIds`, `GridApiIntegrationTest.rejectsIncompleteStockResponseAsBadGateway` | Se distingue ausencia de información de stock agotado; se exige HTTP 502 en la API |
 | Concurrencia | `GridPersistenceIntegrationTest.shouldReportOnlyOneCreationForConcurrentSavesOfSameGrid` | Dos escrituras concurrentes distinguen una creación de un reemplazo |
 | Importación por lotes | `ProductCatalogPersistenceIntegrationTest.shouldImportCatalogAcrossMultipleBatches` | Procesa más de un lote de 500 productos |
 | Caché HTTP | `GridApiIntegrationTest.preventsCachingResolvedAndMissingGrids` | Respuestas GET y 404 con `Cache-Control: no-store` |
@@ -591,7 +593,7 @@ Esta medición corresponde a la revisión de calidad anterior a la última actua
 
 ## 12. Seguridad, mantenibilidad y limitaciones
 
-El ejercicio pide JUnit 5 y permite Java 25. Se ha conservado Spring Boot 3.5.16 para mantener esa integración, en lugar de migrar a una generación que utiliza JUnit 6. Esta elección implica una limitación: Spring Boot 3.5 y Spring Framework 6.2 ya no disponen de mantenimiento OSS ordinario. Las actualizaciones compatibles de Tomcat, Jackson, Logback, SLF4J, Log4j, H2 y dependencias auxiliares se declaran en el POM; las bibliotecas de testing actualizadas permanecen fuera del runtime de la aplicación. La alternativa para producción sería utilizar una generación con soporte activo o disponer de mantenimiento comercial y revisar el requisito de testing con el cliente.
+El ejercicio pide JUnit 5 y permite Java 25. Se ha conservado Spring Boot 3.5.16 para mantener la combinación gestionada con JUnit 5. Spring Boot 4.x gestiona JUnit 6 para su integración de testing; forzar JUnit 5 se apartaría de esa combinación soportada y añadiría un riesgo de compatibilidad innecesario para este ejercicio. Esta elección implica una limitación: Spring Boot 3.5 y Spring Framework 6.2 ya no disponen de mantenimiento OSS ordinario. Las actualizaciones compatibles de Tomcat, Jackson, Logback, SLF4J, Log4j, H2 y dependencias auxiliares se declaran en el POM; las bibliotecas de testing actualizadas permanecen fuera del runtime de la aplicación. La alternativa para producción sería utilizar una generación con soporte activo o disponer de mantenimiento comercial y revisar el requisito de testing con el cliente.
 
 La inspección de dependencias de IntelliJ pasó de 28 avisos a 15 tras las actualizaciones de mantenimiento. El soporte OSS de Spring Boot 3.5 concluyó con [Spring Boot 3.5.16](https://spring.io/blog/2026/06/25/spring-boot-3-5-16-available-now/); las [versiones de Spring Framework y su política de soporte](https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-Versions) describen las alternativas de mantenimiento. Los avisos restantes corresponden principalmente a Spring y pueden incluir referencias repetidas a un mismo artefacto. El contador de una herramienta SCA no demuestra por sí solo ni explotabilidad ni ausencia de riesgo. No se han suprimido los avisos; se requiere analizar los rangos afectados, su uso real y las correcciones disponibles antes de exponer el servicio en producción. Los avisos de JPA sin datasource asociado, los selectores dinámicos y las rutas de reenvío del frontend no se han ocultado mediante supresiones. Los contratos y el CSV originales se preservan. Los scripts de Maven Wrapper generados para este proyecto se conservan sin cambios funcionales.
 

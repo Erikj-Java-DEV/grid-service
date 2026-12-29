@@ -1,0 +1,14 @@
+# Servicio de stock provisto (mock con WireMock). Contrato: wiki/stock-service-openapi3_1.yaml
+# El candidato debe AÑADIR aquí los servicios de su solución para que
+# `docker compose up` arranque toda la solución.
+services:
+  stock-service:
+    image: wiremock/wiremock:3.9.2
+    ports:
+      - "8088:8080"
+    volumes:
+      - ./wiremock:/home/wiremock
+    command: ["--global-response-templating"]
+  # backend:   ...  (puerto 8080)
+  # db:        ...  (si el almacenamiento elegido lo necesita)
+  # frontend:  ...  (si no lo sirve el backend; vistas /admin, / y /grid/{gridId})

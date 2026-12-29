@@ -1,0 +1,54 @@
+openapi: 3.1.0
+info:
+  title: ITX Stock information
+  description: Servicio externo (mock) que devuelve la disponibilidad de varios productos en una sola petición.
+  version: 2.0.0
+servers:
+  - url: http://localhost:8088
+    description: Local Mock Server
+paths:
+  /stock/query:
+    post:
+      summary: Disponibilidad de varios productos
+      description: |-
+        Devuelve un elemento por cada id solicitado, en el mismo orden.
+        Un id desconocido para el servicio se devuelve con `available: false`.
+      operationId: queryStock
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                productIds:
+                  type: array
+                  minItems: 1
+                  items: { type: string, examples: [P001] }
+              required: [productIds]
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        productId: { type: string }
+                        available: { type: boolean }
+                      required: [productId, available]
+                required: [items]
+        '503':
+          description: Servicio no disponible (el mock lo devuelve si la petición contiene P029)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  info: { type: string, examples: [stock service temporarily unavailable] }
+                required: [info]

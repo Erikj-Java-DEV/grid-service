@@ -1,0 +1,185 @@
+openapi: 3.1.0
+info:
+  title: ITX Grid resolution
+  description: |-
+    API de parrillas. Una parrilla se GUARDA como definición (elementos de visualización con productos
+    candidatos) y se CONSULTA ya resuelta.
+  version: 2.0.0
+servers:
+  - url: http://localhost:8080
+    description: Local server
+tags:
+  - name: grid
+    description: Parrillas de producto
+paths:
+  /grids/{gridId}:
+    put:
+      tags: [grid]
+      summary: Guardar parrilla (crear o reemplazar)
+      description: |-
+        Idempotente. Crea la parrilla si no existe (201) o reemplaza su definición completa (200).
+        No resuelve productos ni consulta stock: solo valida y persiste. Solo lo usa la vista /admin.
+      operationId: saveGrid
+      parameters:
+        - $ref: '#/components/parameters/PathGridId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GridDefinition' }
+      responses:
+        '200':
+          description: Parrilla reemplazada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedGrid' }
+        '201':
+          description: Parrilla creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedGrid' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+          description: Falta un campo obligatorio, o el `gridId` o un valor del cuerpo incumple su tipo, formato o rango
+        '422':
+          description: Definición válida sintácticamente pero incoherente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                unknownProduct:
+                  value: { info: "Unknown product ids: P999" }
+                badWindow:
+                  value: { info: "publication.from must be before publication.to" }
+    get:
+      tags: [grid]
+      summary: Consultar parrilla resuelta
+      description: |-
+        Devuelve la parrilla resuelta según las reglas del Readme, siempre con el stock actual.
+        `at` solo se aplica a la ventana de publicación.
+        Solo la usa la vista cliente. Si `at` cae fuera de la ventana de publicación, responde 404.
+      operationId: getGrid
+      parameters:
+        - $ref: '#/components/parameters/PathGridId'
+        - name: at
+          in: query
+          required: false
+          description: Instante de consulta (ISO-8601 con zona). Por defecto, ahora. Permite previsualizar parrillas programadas.
+          schema: { type: string, format: date-time }
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResolvedGrid' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+          description: El `gridId` no cumple el patrón o `at` no es una fecha y hora ISO 8601 con zona
+        '404':
+          description: La parrilla no existe, o no está publicada en el instante `at`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                notFound:
+                  value: { info: "Grid not found" }
+                notPublished:
+                  value: { info: "Grid not published at the requested time" }
+components:
+  parameters:
+    PathGridId:
+      name: gridId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[a-z0-9-]{3,40}$'
+        examples: [mujer-novedades]
+  responses:
+    BadRequest:
+      description: Bad Request
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      properties:
+        info: { type: string, examples: [columns must be between 1 and 4] }
+      required: [info]
+    Publication:
+      type: object
+      description: Ventana de publicación. `from` inclusivo, `to` exclusivo; ambos opcionales (sin límite por ese lado).
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+    Slot:
+      type: object
+      description: |-
+        Elemento de visualización. Su posición es el índice en `slots`.
+        Los candidatos son alternativas: el elemento muestra siempre un único producto.
+      properties:
+        candidateProductIds:
+          type: array
+          description: Candidatos alternativos por orden de prioridad (1 a 5, sin repetidos dentro del elemento). Todos deben existir en el catálogo.
+          minItems: 1
+          maxItems: 5
+          uniqueItems: true
+          items: { type: string, examples: [P001] }
+      required: [candidateProductIds]
+    GridDefinition:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80, examples: [Mujer · Novedades] }
+        columns: { type: integer, minimum: 1, maximum: 4, examples: [3] }
+        publication: { $ref: '#/components/schemas/Publication' }
+        slots:
+          type: array
+          minItems: 1
+          maxItems: 60
+          items: { $ref: '#/components/schemas/Slot' }
+      required: [name, columns, slots]
+    SavedGrid:
+      allOf:
+        - $ref: '#/components/schemas/GridDefinition'
+        - type: object
+          properties:
+            id: { type: string }
+            updatedAt: { type: string, format: date-time }
+          required: [id, updatedAt]
+    Product:
+      type: object
+      properties:
+        id: { type: string, examples: [P001] }
+        name: { type: string }
+        description: { type: string }
+        media:
+          type: array
+          description: URLs de imágenes o vídeos, en el orden del CSV. La primera es la imagen principal.
+          items: { type: string, format: uri }
+        price: { type: number, format: double, minimum: 0, examples: [35.95] }
+        currency: { type: string, examples: [EUR] }
+      required: [id, name, description, media, price, currency]
+    Item:
+      type: object
+      description: |-
+        Elemento resuelto. Los elementos sin ningún candidato válido no aparecen en la lista.
+      properties:
+        slotIndex: { type: integer, minimum: 0, description: Posición del elemento en la definición (empieza en 0) }
+        candidateIndex: { type: integer, minimum: 0, description: 0 = candidato principal; >0 = sustituto }
+        availability: { type: string, enum: [IN_STOCK, UNKNOWN], description: UNKNOWN si el servicio de stock devolvió 5xx o falló la conexión o venció el timeout de 1 segundo }
+        product: { $ref: '#/components/schemas/Product' }
+      required: [slotIndex, candidateIndex, availability, product]
+    ResolvedGrid:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        columns: { type: integer }
+        resolvedAt: { type: string, format: date-time, description: Instante real en que se resolvió la consulta. No es el valor de `at` }
+        unresolvedSlots: { type: integer, minimum: 0, description: Elementos sin ningún candidato válido }
+        items:
+          type: array
+          description: Un ítem por elemento resuelto, en el orden de la definición. Vacío si no se resuelve ninguno.
+          items: { $ref: '#/components/schemas/Item' }
+      required: [id, name, columns, resolvedAt, unresolvedSlots, items]

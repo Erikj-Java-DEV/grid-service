@@ -1,0 +1,10 @@
+{
+  "priority": 5,
+  "request": { "method": "POST", "urlPath": "/stock/query" },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "body": "{\"items\":[{{#each (jsonPath request.body '$.productIds')}}{\"productId\":\"{{this}}\",\"available\":{{#if (matches this '^(P003|P007|P012|P018|P025)$')}}false{{else}}{{#if (matches this '^P0(0[1-9]|[12][0-9]|30)$')}}true{{else}}false{{/if}}{{/if}} }{{#unless @last}},{{/unless}}{{/each}}]}",
+    "transformers": ["response-template"]
+  }
+}

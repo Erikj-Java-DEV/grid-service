@@ -580,16 +580,17 @@ Maven Surefire ejecuta JUnit 5; el agente de Mockito se copia a `target/test-age
 
 Informe HTML: `target/site/jacoco/index.html`. Datos exportables: `target/site/jacoco/jacoco.csv` y `jacoco.xml`. Los resultados de Surefire se encuentran en `target/surefire-reports/`.
 
-### Referencia de cobertura medida durante el desarrollo
+### Cobertura de la revisión final
 
 | Métrica | Cobertura | Elementos cubiertos |
 | --- | ---: | ---: |
-| Instrucciones | 98,33 % | 2.291 / 2.330 |
-| Líneas | 98,19 % | 489 / 498 |
-| Ramas | 90,91 % | 180 / 198 |
+| Instrucciones | 98,33 % | 2.295 / 2.334 |
+| Líneas | 98,20 % | 491 / 500 |
+| Ramas | 91,00 % | 182 / 200 |
 | Métodos | 99,21 % | 126 / 127 |
+| Clases | 100 % | 40 / 40 |
 
-Esta medición corresponde a la revisión de calidad anterior a la última actualización de dependencias y limpieza de inspecciones. No se presenta como el resultado de una ejecución posterior. El informe generado por `clean verify` sobre el commit de entrega es la referencia definitiva. La lógica de dominio y los casos de uso alcanzaron el 100 % de cobertura de instrucciones y ramas en la medición citada. La cobertura no sustituye la revisión funcional ni justifica pruebas artificiales de métodos de arranque.
+Medición del informe JaCoCo del 29 de diciembre de 2026, posterior a la incorporación de las correcciones de la auditoría técnica. Los porcentajes se calculan a partir de los contadores del informe, con dos decimales. El dominio y los casos de uso mantienen el 100 % de cobertura de instrucciones y de las ramas existentes. La cobertura de líneas supera el umbral obligatorio del 81 %. La cobertura no sustituye la revisión funcional ni justifica pruebas artificiales de métodos de arranque. El informe generado mediante `clean verify` permite reproducir estas comprobaciones.
 
 ## 12. Seguridad, mantenibilidad y limitaciones
 
@@ -604,6 +605,8 @@ La aplicación no incorpora autenticación ni autorización, de acuerdo con el a
 El código implementa los dos endpoints, la persistencia de definiciones, las reglas de resolución y publicación, el stock simulado, las vistas obligatorias, la ejecución con Compose y los tests requeridos.
 
 ### Comprobaciones manuales realizadas
+
+Estas comprobaciones se realizaron durante el desarrollo, antes de las últimas correcciones del protocolo de stock.
 
 | Escenario | Resultado observado |
 | --- | --- |
@@ -621,7 +624,7 @@ La duración percibida de la consulta con P030 fue aproximadamente un segundo; n
 curl.exe -s -o NUL -w "HTTP %{http_code} - Tiempo: %{time_total}s" http://localhost:8080/grids/demo-stock-timeout
 ```
 
-La latencia observada corresponde al GET completo, no solamente al cliente HTTP de stock. Para obtener la cobertura exacta de la versión entregada debe ejecutarse `clean verify` sobre el commit final; la medición de referencia del apartado 11 se conserva como evidencia histórica. No se declara una medición de carga a 300.000 productos ni una auditoría de seguridad exhaustiva.
+La latencia observada corresponde al GET completo, no solamente al cliente HTTP de stock. El apartado 11 recoge la medición de cobertura posterior a las correcciones de la auditoría técnica; se puede reproducir mediante `clean verify`. No se declara una medición de carga a 300.000 productos ni una auditoría de seguridad exhaustiva.
 
 No se han identificado requisitos funcionales deliberadamente omitidos. Las limitaciones anteriores distinguen el alcance del ejercicio de las condiciones de un servicio de producción y de las verificaciones que deben completarse sobre el commit final.
 

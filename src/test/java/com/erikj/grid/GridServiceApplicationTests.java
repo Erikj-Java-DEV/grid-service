@@ -1,0 +1,13 @@
+package com.erikj.grid;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+
+@SpringBootTest
+class GridServiceApplicationTests {
+
+    @Test
+    void contextLoads() {
+    }
+
+}

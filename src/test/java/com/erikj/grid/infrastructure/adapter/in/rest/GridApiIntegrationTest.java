@@ -32,6 +32,7 @@ import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -145,6 +146,23 @@ class GridApiIntegrationTest {
                 .isEqualTo("Pantalón wide leg tiro alto");
         verifyStock("""
                 {"productIds":["P003","P004","P001","P002"]}
+                """);
+    }
+
+    @Test
+    void preventsCachingResolvedAndMissingGrids() throws Exception {
+        mvc.perform(get("/grids/api-cache-policy"))
+                .andExpect(status().isNotFound())
+                .andExpect(header().string("Cache-Control", "no-store"));
+        verifyNoStock();
+
+        save("api-cache-policy", VALID_DEFINITION).andExpect(status().isCreated());
+        mvc.perform(get("/grids/api-cache-policy"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.items[0].product.id").value("P001"));
+        verifyStock("""
+                {"productIds":["P001"]}
                 """);
     }
 

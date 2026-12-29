@@ -79,7 +79,11 @@ async function loadGrid() {
     const at = new URLSearchParams(window.location.search).get('at');
     const { body: grid } = await getGrid(gridId, at);
     name.textContent = grid.name;
-    showMessage(meta, `${grid.items.length} productos · ${grid.unresolvedSlots} posiciones sin resolver`);
+    const productCount = grid.items.length;
+    const unresolvedCount = grid.unresolvedSlots;
+    const productLabel = productCount === 1 ? 'producto' : 'productos';
+    const slotLabel = unresolvedCount === 1 ? 'posición' : 'posiciones';
+    showMessage(meta, `${productCount} ${productLabel} · ${unresolvedCount} ${slotLabel} sin resolver`);
     products.style.setProperty('--columns', String(grid.columns));
     products.replaceChildren(...grid.items.map(productCard));
     showMessage(statusMessage, grid.items.length === 0 ? 'No hay productos disponibles para esta parrilla.' : '');

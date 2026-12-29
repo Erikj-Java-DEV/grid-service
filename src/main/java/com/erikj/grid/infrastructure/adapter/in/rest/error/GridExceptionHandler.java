@@ -8,6 +8,7 @@ import com.erikj.grid.domain.exception.InvalidPublicationWindowException;
 import com.erikj.grid.infrastructure.adapter.in.rest.GridController;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -46,6 +47,6 @@ public class GridExceptionHandler {
     }
 
     private ResponseEntity<ApiErrorResponse> error(HttpStatus status, String info) {
-        return ResponseEntity.status(status).body(new ApiErrorResponse(info));
+        return ResponseEntity.status(status).cacheControl(CacheControl.noStore()).body(new ApiErrorResponse(info));
     }
 }

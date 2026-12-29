@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
@@ -112,6 +113,37 @@ class GridResolverTest {
         assertEquals(List.of(new ResolvedItem(0, 0, StockAvailability.IN_STOCK, P001),
                 new ResolvedItem(1, 1, StockAvailability.IN_STOCK, P002)), result.items());
         assertEquals(58, result.unresolvedSlots());
+    }
+
+    @Test
+    void shouldResolveMaximumDistinctCandidatesWithLastCandidateEligible() {
+        List<Slot> slots = IntStream.range(0, 60)
+                .mapToObj(slot -> new Slot(IntStream.range(0, 5)
+                        .mapToObj(candidate -> "product-" + (slot * 5 + candidate))
+                        .toList()))
+                .toList();
+        Grid grid = new Grid("grid-max", "Maximum definition", 4, slots, null, NOW);
+        Map<String, Product> products = new HashMap<>();
+        Map<String, StockAvailability> availability = new HashMap<>();
+        for (int slot = 0; slot < slots.size(); slot++) {
+            for (int candidate = 0; candidate < 5; candidate++) {
+                String id = slots.get(slot).candidateProductIds().get(candidate);
+                products.put(id, product(id));
+                availability.put(id, candidate == 4
+                        ? StockAvailability.IN_STOCK : StockAvailability.OUT_OF_STOCK);
+            }
+        }
+
+        ResolvedGrid result = resolver.resolve(grid, products, availability, NOW);
+
+        assertEquals(300, grid.distinctCandidateProductIds().size());
+        assertEquals(0, result.unresolvedSlots());
+        assertEquals(60, result.items().size());
+        List<ResolvedItem> expected = IntStream.range(0, 60)
+                .mapToObj(slot -> new ResolvedItem(slot, 4, StockAvailability.IN_STOCK,
+                        products.get("product-" + (slot * 5 + 4))))
+                .toList();
+        assertEquals(expected, result.items());
     }
 
     private static Grid grid(Slot... slots) {

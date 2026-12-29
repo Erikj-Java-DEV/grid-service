@@ -6,6 +6,7 @@ import com.erikj.grid.application.port.in.SaveGridUseCase;
 import com.erikj.grid.infrastructure.adapter.in.rest.dto.ResolvedGridResponse;
 import com.erikj.grid.infrastructure.adapter.in.rest.dto.SavedGridResponse;
 import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -39,10 +40,12 @@ public class GridController {
     }
 
     @GetMapping
-    public ResolvedGridResponse getGrid(
+    public ResponseEntity<ResolvedGridResponse> getGrid(
             @PathVariable("gridId") String gridId, @RequestParam(name = "at", required = false) String at
     ) {
         GridRequestMapper.validateGridId(gridId);
-        return ResolvedGridResponse.from(resolveGridUseCase.resolveGrid(gridId, GridRequestMapper.parseAt(at)));
+        ResolvedGridResponse response = ResolvedGridResponse.from(
+                resolveGridUseCase.resolveGrid(gridId, GridRequestMapper.parseAt(at)));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(response);
     }
 }

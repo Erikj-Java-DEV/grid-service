@@ -7,6 +7,12 @@ spring:
       ddl-auto: none
     open-in-view: false
 
+  jackson:
+    deserialization:
+      use-big-decimal-for-floats: true
+      fail-on-trailing-tokens: true
+      fail-on-reading-dup-tree-key: true
+
 stock:
   base-url: ${STOCK_BASE_URL:http://localhost:8088}
   timeout: 1s

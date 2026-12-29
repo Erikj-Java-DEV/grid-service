@@ -31,8 +31,30 @@
         <slf4j.version>2.0.19</slf4j.version>
         <log4j2.version>2.25.6</log4j2.version>
         <h2.version>2.5.252</h2.version>
+        <commons-codec.version>1.23.0</commons-codec.version>
+        <json-smart.version>2.6.1</json-smart.version>
+        <objenesis.version>3.6</objenesis.version>
+        <asm.version>9.11.1</asm.version>
+        <json-java.version>20261213</json-java.version>
         <argLine/>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.ow2.asm</groupId>
+                <artifactId>asm-bom</artifactId>
+                <version>${asm.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.objenesis</groupId>
+                <artifactId>objenesis</artifactId>
+                <version>${objenesis.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <dependency>
@@ -60,6 +82,20 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>com.vaadin.external.google</groupId>
+                    <artifactId>android-json</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <!-- Maintained org.json implementation for JSONassert in tests. -->
+        <dependency>
+            <groupId>org.json</groupId>
+            <artifactId>json</artifactId>
+            <version>${json-java.version}</version>
             <scope>test</scope>
         </dependency>
 

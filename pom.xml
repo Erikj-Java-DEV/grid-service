@@ -23,6 +23,14 @@
         <jacoco.version>0.8.15</jacoco.version>
         <commons-csv.version>1.14.1</commons-csv.version>
         <wiremock.version>3.9.2</wiremock.version>
+
+        <!-- Security maintenance overrides for the last OSS Spring Boot 3.5 release. -->
+        <tomcat.version>10.1.63</tomcat.version>
+        <jackson-bom.version>2.21.10</jackson-bom.version>
+        <logback.version>1.6.10</logback.version>
+        <slf4j.version>2.0.19</slf4j.version>
+        <log4j2.version>2.25.6</log4j2.version>
+        <h2.version>2.5.252</h2.version>
         <argLine/>
     </properties>
 

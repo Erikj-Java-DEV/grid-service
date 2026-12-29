@@ -22,6 +22,7 @@
         <java.version>25</java.version>
         <jacoco.version>0.8.15</jacoco.version>
         <commons-csv.version>1.14.1</commons-csv.version>
+        <wiremock.version>3.9.2</wiremock.version>
         <argLine/>
     </properties>
 
@@ -56,6 +57,13 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.wiremock</groupId>
+            <artifactId>wiremock-standalone</artifactId>
+            <version>${wiremock.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

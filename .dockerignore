@@ -1,0 +1,23 @@
+# Version control and IDE metadata
+.git
+.idea
+.vscode
+*.iml
+
+# Build output and local files
+target
+**/target
+*.log
+*.mv.db
+*.trace.db
+.env
+.env.*
+.DS_Store
+Thumbs.db
+
+# The runtime mock uses a Compose bind mount, not the backend image.
+wiremock
+wiki
+Readme.md
+README.md
+SOLUTION.md

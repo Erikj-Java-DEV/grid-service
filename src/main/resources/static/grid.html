@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parrilla de productos | Grid Service</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script type="module" src="/assets/grid.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/">Grid Service</a>
+    <nav aria-label="Navegación principal">
+      <a href="/">Cliente</a>
+      <a href="/admin">Administración</a>
+    </nav>
+  </header>
+  <main class="container">
+    <p class="eyebrow">Vista de cliente</p>
+    <h1 id="grid-name">Parrilla de productos</h1>
+    <p id="grid-meta" class="intro" hidden></p>
+    <p id="grid-status" class="status" role="status" aria-live="polite">Cargando parrilla…</p>
+    <p id="grid-error" class="status error" role="alert" hidden></p>
+    <section id="products" class="product-grid" aria-label="Productos resueltos" aria-busy="true"></section>
+    <p class="secondary-link"><a href="/">Consultar otra parrilla</a></p>
+  </main>
+</body>
+</html>

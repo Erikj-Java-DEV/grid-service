@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administración | Grid Service</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script type="module" src="/assets/admin.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/">Grid Service</a>
+    <nav aria-label="Navegación principal">
+      <a href="/">Cliente</a>
+      <a href="/admin" aria-current="page">Administración</a>
+    </nav>
+  </header>
+  <main class="container">
+    <p class="eyebrow">Vista de administración</p>
+    <h1>Definición de parrilla</h1>
+    <p class="intro">Guarda una definición nueva o reemplaza la existente enviando todos los campos con el mismo identificador.</p>
+    <form id="grid-form" class="stack">
+      <section class="panel stack" aria-labelledby="definition-heading">
+        <h2 id="definition-heading">Datos generales</h2>
+        <label for="grid-id">Identificador</label>
+        <input id="grid-id" name="gridId" required pattern="[a-z0-9\-]{3,40}" placeholder="mujer-novedades" aria-describedby="id-help">
+        <small id="id-help">Entre 3 y 40 caracteres: letras minúsculas, números y guiones.</small>
+        <div class="fields">
+          <div class="stack compact">
+            <label for="grid-name">Nombre</label>
+            <input id="grid-name" name="name" required placeholder="Mujer · Novedades">
+            <small>De 1 a 80 caracteres.</small>
+          </div>
+          <div class="stack compact">
+            <label for="columns">Columnas</label>
+            <select id="columns" name="columns">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3" selected>3</option>
+              <option value="4">4</option>
+            </select>
+          </div>
+        </div>
+      </section>
+      <section class="panel stack" aria-labelledby="publication-heading">
+        <h2 id="publication-heading">Ventana de publicación (opcional)</h2>
+        <p>Formato ISO 8601 con zona horaria. Deja un límite vacío para mantenerlo abierto.</p>
+        <div class="fields">
+          <div class="stack compact">
+            <label for="publication-from">Desde (inclusive)</label>
+            <input id="publication-from" name="from" placeholder="2027-01-07T00:00:00+01:00">
+          </div>
+          <div class="stack compact">
+            <label for="publication-to">Hasta (exclusive)</label>
+            <input id="publication-to" name="to" placeholder="2027-02-01T00:00:00+01:00">
+          </div>
+        </div>
+      </section>
+      <section class="panel stack" aria-labelledby="slots-heading">
+        <h2 id="slots-heading">Posiciones y candidatos</h2>
+        <p id="slots-help">Entre 1 y 60 posiciones. En cada posición introduce de 1 a 5 IDs separados por comas, en orden de prioridad. Consulta <code>data/productos.csv</code> en el repositorio (P001 a P030).</p>
+        <ol id="slots" class="slot-list" aria-describedby="slots-help"></ol>
+        <button id="add-slot" class="button-secondary" type="button">Añadir posición</button>
+      </section>
+      <div class="actions">
+        <button id="save-grid" type="submit">Guardar definición</button>
+        <a id="view-grid" class="button-link" hidden>Ver parrilla guardada</a>
+      </div>
+      <p id="save-status" class="status" role="status" aria-live="polite" hidden></p>
+      <p id="save-error" class="status error" role="alert" hidden></p>
+    </form>
+  </main>
+  <template id="slot-template">
+    <li class="slot-row">
+      <div class="stack compact slot-field">
+        <label class="slot-label">Posición</label>
+        <input class="candidate-ids" required placeholder="P001, P002" autocomplete="off">
+      </div>
+      <div class="slot-actions">
+        <button class="button-secondary move-up" type="button">Subir</button>
+        <button class="button-secondary move-down" type="button">Bajar</button>
+        <button class="button-secondary remove-slot" type="button">Quitar</button>
+      </div>
+    </li>
+  </template>
+</body>
+</html>

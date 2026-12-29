@@ -4,6 +4,7 @@
   color: #202020;
   background: #f7f7f5;
   line-height: 1.55;
+  --columns: 1;
   --border: #deded9;
   --muted: #565651;
 }

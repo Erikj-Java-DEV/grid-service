@@ -65,14 +65,14 @@ final class GridRequestMapper {
     }
 
     private static List<Slot> readSlots(JsonNode slots) {
-        requireArraySize(slots, 1, 60, "slots");
+        requireArraySize(slots, 60, "slots");
         List<Slot> result = new ArrayList<>(slots.size());
         for (JsonNode slot : slots) {
             if (!slot.isObject()) {
                 throw new InvalidRequestException("Each slot must be an object");
             }
             JsonNode candidates = slot.path("candidateProductIds");
-            requireArraySize(candidates, 1, 5, "candidateProductIds");
+            requireArraySize(candidates, 5, "candidateProductIds");
             List<String> ids = new ArrayList<>(candidates.size());
             Set<String> seen = new HashSet<>();
             for (JsonNode candidate : candidates) {
@@ -124,9 +124,9 @@ final class GridRequestMapper {
         return value.textValue();
     }
 
-    private static void requireArraySize(JsonNode value, int min, int max, String field) {
-        if (!value.isArray() || value.size() < min || value.size() > max) {
-            throw new InvalidRequestException(field + " must contain between " + min + " and " + max + " elements");
+    private static void requireArraySize(JsonNode value, int max, String field) {
+        if (!value.isArray() || value.isEmpty() || value.size() > max) {
+            throw new InvalidRequestException(field + " must contain between 1 and " + max + " elements");
         }
     }
 }

@@ -50,6 +50,10 @@ function productImage(product) {
   return media;
 }
 
+/**
+ * @param {{product: {name: string, media: string[], price: number, currency: string}, availability: string}} item
+ * @returns {HTMLElement}
+ */
 function productCard(item) {
   const product = item.product;
   const card = document.createElement('article');
@@ -95,4 +99,4 @@ async function loadGrid() {
   }
 }
 
-loadGrid();
+await loadGrid();

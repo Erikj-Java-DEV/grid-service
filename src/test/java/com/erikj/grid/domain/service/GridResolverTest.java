@@ -125,9 +125,9 @@ class GridResolverTest {
         Grid grid = new Grid("grid-max", "Maximum definition", 4, slots, null, NOW);
         Map<String, Product> products = new HashMap<>();
         Map<String, StockAvailability> availability = new HashMap<>();
-        for (int slot = 0; slot < slots.size(); slot++) {
+        for (Slot slot : slots) {
             for (int candidate = 0; candidate < 5; candidate++) {
-                String id = slots.get(slot).candidateProductIds().get(candidate);
+                String id = slot.candidateProductIds().get(candidate);
                 products.put(id, product(id));
                 availability.put(id, candidate == 4
                         ? StockAvailability.IN_STOCK : StockAvailability.OUT_OF_STOCK);

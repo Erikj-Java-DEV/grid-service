@@ -33,7 +33,7 @@ final class ProductCsvReader {
 
     static long read(Reader reader, Consumer<Product> sink) throws IOException {
         try (CSVParser parser = FORMAT.parse(reader)) {
-            if (!parser.getHeaderNames().containsAll(REQUIRED_HEADERS)) {
+            if (!Set.copyOf(parser.getHeaderNames()).containsAll(REQUIRED_HEADERS)) {
                 throw new IllegalArgumentException("Missing required product CSV headers");
             }
 

@@ -56,7 +56,7 @@ public final class StockRestClientAdapter implements StockPort {
             }
             LOGGER.warn("Stock query failed for {} products ({}); using UNKNOWN availability",
                     distinctIds.size(), exception.getClass().getSimpleName());
-            return defaultAvailability(distinctIds, StockAvailability.UNKNOWN);
+            return unknownAvailability(distinctIds);
         }
     }
 
@@ -68,7 +68,7 @@ public final class StockRestClientAdapter implements StockPort {
         if (status.is5xxServerError()) {
             LOGGER.warn("Stock service returned HTTP {} for {} products; using UNKNOWN availability",
                     status.value(), productIds.size());
-            return defaultAvailability(productIds, StockAvailability.UNKNOWN);
+            return unknownAvailability(productIds);
         }
         if (status.value() != 200) {
             throw new StockServiceException("Unexpected stock service status: " + status.value());
@@ -118,12 +118,9 @@ public final class StockRestClientAdapter implements StockPort {
         return Map.copyOf(availability);
     }
 
-    private Map<String, StockAvailability> defaultAvailability(
-            List<String> productIds,
-            StockAvailability availability
-    ) {
+    private Map<String, StockAvailability> unknownAvailability(List<String> productIds) {
         Map<String, StockAvailability> result = new LinkedHashMap<>();
-        productIds.forEach(id -> result.put(id, availability));
+        productIds.forEach(id -> result.put(id, StockAvailability.UNKNOWN));
         return Map.copyOf(result);
     }
 }
